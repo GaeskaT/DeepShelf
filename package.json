@@ -1,0 +1,10 @@
+{
+  "name": "deepshelf",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deep-archive research for non-mainstream books, stories and articles",
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

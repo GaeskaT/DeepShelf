@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DeepShelf — deep-archive research</title>
+<link rel="icon" href="/icon.png" type="image/png" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <div>
+        <h1>DeepShelf</h1>
+        <p class="tag">Non-mainstream books, stories &amp; articles — from the archives mainstream search forgets.</p>
+      </div>
+      <button id="shelfBtn" class="shelf-btn" type="button">Shelf <span id="shelfCount">0</span></button>
+    </div>
+
+    <form id="searchForm" class="searchbar" autocomplete="off">
+      <span class="prompt">&rsaquo;</span>
+      <input id="q" type="search" name="q" placeholder="pulp magazine, penny dreadful, samizdat, airship panic…" spellcheck="false" />
+      <button type="submit" class="go">Search</button>
+    </form>
+
+    <div class="controls">
+      <div class="segment" id="modeSeg" role="tablist">
+        <button type="button" data-mode="all" class="on">Everything</button>
+        <button type="button" data-mode="books">Books</button>
+        <button type="button" data-mode="stories">Stories &amp; texts</button>
+        <button type="button" data-mode="articles">Articles</button>
+      </div>
+      <label class="toggle" title="Internet Archive sorted by fewest downloads — pushes genuine obscurities to the top">
+        <input type="checkbox" id="obscure" />
+        <span>Obscurity sort</span>
+      </label>
+    </div>
+  </div>
+</header>
+
+<div class="statusline">
+  <div class="wrap" id="status"></div>
+</div>
+
+<main class="wrap">
+  <div class="toolbar" id="toolbar" hidden>
+    <span id="resultCount" class="count"></span>
+    <div class="toolbar-right">
+      <label class="sortlbl">Sort
+        <select id="sort">
+          <option value="relevance">Source relevance</option>
+          <option value="rarity">Deep cuts first</option>
+          <option value="newest">Newest first</option>
+        </select>
+      </label>
+      <button type="button" class="ghost" id="exportMd">Packet .md</button>
+      <button type="button" class="ghost" id="exportCsv">.csv</button>
+    </div>
+  </div>
+
+  <section id="results" class="grid" aria-live="polite"></section>
+
+  <section id="empty" class="empty">
+    <p class="lead">Where the mainstream search engines stop, these keep going.</p>
+    <p class="sub">Search the unindexed corners: century-old newspapers, pulp scans, open-access journals, forgotten pamphlets, public-domain short fiction.</p>
+    <div class="chips" id="suggestions"></div>
+  </section>
+
+  <section id="shelf" class="grid" hidden></section>
+
+  <section class="direct">
+    <h2>Continue outside DeepShelf</h2>
+    <p class="sub">These archives block app access but open fine in your browser — one click each, same query.</p>
+    <div class="chips" id="directLinks"></div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>DeepShelf runs locally on your machine. No accounts, no tracking, nothing uploaded. Results link straight to the holding archive — always check the rights badge before you read anything on air.</p>
+    <p class="muted">Deep-cut score and rights labels are heuristics, not legal advice.</p>
+  </div>
+</footer>
+
+<div id="scriptModal" class="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="scriptTitle">
+    <header class="modal-head">
+      <div>
+        <h2>Narration script · <span id="scriptTitle"></span></h2>
+        <p class="modal-meta" id="scriptMeta"></p>
+      </div>
+      <button type="button" class="ghost" id="scriptClose" aria-label="Close">✕</button>
+    </header>
+    <textarea id="scriptText" spellcheck="false"></textarea>
+    <footer class="modal-foot">
+      <span class="muted">Prose for the mic — no length limit. Every quotation is verbatim from the record; the passage cues sit below the divider, off the recording.</span>
+      <div class="modal-actions">
+        <button type="button" class="ghost" id="scriptCopy">Copy</button>
+        <button type="button" class="ghost accent" id="scriptDownload">Download .txt</button>
+      </div>
+    </footer>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
