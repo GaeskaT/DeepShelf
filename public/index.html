@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>DeepShelf — deep-archive research</title>
+<title>DeepShelf — the cabinet of the bizarre</title>
 <link rel="icon" href="/icon.png" type="image/png" />
 <link rel="stylesheet" href="/style.css" />
 </head>
@@ -13,26 +13,37 @@
     <div class="brand">
       <div>
         <h1>DeepShelf</h1>
-        <p class="tag">Non-mainstream books, stories &amp; articles — from the archives mainstream search forgets.</p>
+        <p class="tag">The most bizarre stories and facts — the strange-but-true and the barely known, pulled from the least-visited corners of the archives.</p>
       </div>
       <button id="shelfBtn" class="shelf-btn" type="button">Shelf <span id="shelfCount">0</span></button>
     </div>
 
     <form id="searchForm" class="searchbar" autocomplete="off">
       <span class="prompt">&rsaquo;</span>
-      <input id="q" type="search" name="q" placeholder="pulp magazine, penny dreadful, samizdat, airship panic…" spellcheck="false" />
-      <button type="submit" class="go">Search</button>
+      <input id="q" type="search" name="q" placeholder="Dig a strange vein: monstrous births, mystery airship, sea serpent, penny dreadful…" spellcheck="false" />
+      <button type="submit" class="go">Dig</button>
     </form>
 
     <div class="controls">
-      <div class="segment" id="modeSeg" role="tablist">
+      <div class="segment" id="catSeg" role="tablist" aria-label="Cabinet category">
+        <button type="button" data-cat="all" class="on">Cabinet</button>
+        <button type="button" data-cat="places">Places</button>
+        <button type="button" data-cat="history">History</button>
+        <button type="button" data-cat="numbers">Numbers</button>
+        <button type="button" data-cat="language">Language</button>
+        <button type="button" data-cat="science">Science</button>
+        <button type="button" data-cat="technology">Tech</button>
+        <button type="button" data-cat="culture">Culture</button>
+      </div>
+      <div class="segment" id="modeSeg" role="tablist" aria-label="Search mode" hidden>
         <button type="button" data-mode="all" class="on">Everything</button>
         <button type="button" data-mode="books">Books</button>
         <button type="button" data-mode="stories">Stories &amp; texts</button>
         <button type="button" data-mode="articles">Articles</button>
+        <button type="button" data-mode="facts">Facts</button>
       </div>
-      <label class="toggle" title="Internet Archive sorted by fewest downloads — pushes genuine obscurities to the top">
-        <input type="checkbox" id="obscure" />
+      <label class="toggle" id="obscureWrap" title="Internet Archive sorted by fewest downloads — pushes genuine obscurities to the top" hidden>
+        <input type="checkbox" id="obscure" checked />
         <span>Obscurity sort</span>
       </label>
     </div>
@@ -44,14 +55,26 @@
 </div>
 
 <main class="wrap">
-  <div class="toolbar" id="toolbar" hidden>
+  <section id="hero" class="hero">
+    <h2>Most bizarre. Least known.</h2>
+    <p class="sub">Strange-but-true facts and forgotten archive finds, sorted so the weirdest things almost nobody has read come first. Pull another batch whenever you want more.</p>
+    <div class="hero-dig">
+      <span class="muted">Or dig one of these:</span>
+      <div class="chips" id="suggestions"></div>
+    </div>
+  </section>
+
+  <div class="toolbar" id="toolbar">
     <span id="resultCount" class="count"></span>
     <div class="toolbar-right">
+      <button type="button" class="ghost accent" id="pullMore" title="Pull another batch of the bizarre, least-known material">Pull more ↻</button>
       <label class="sortlbl">Sort
         <select id="sort">
-          <option value="relevance">Source relevance</option>
-          <option value="rarity">Deep cuts first</option>
+          <option value="combined">Weirdest &amp; least known</option>
+          <option value="bizarre">Most bizarre</option>
+          <option value="rarity">Least known first</option>
           <option value="newest">Newest first</option>
+          <option value="relevance">Source relevance</option>
         </select>
       </label>
       <button type="button" class="ghost" id="exportMd">Packet .md</button>
@@ -61,15 +84,9 @@
 
   <section id="results" class="grid" aria-live="polite"></section>
 
-  <section id="empty" class="empty">
-    <p class="lead">Where the mainstream search engines stop, these keep going.</p>
-    <p class="sub">Search the unindexed corners: century-old newspapers, pulp scans, open-access journals, forgotten pamphlets, public-domain short fiction.</p>
-    <div class="chips" id="suggestions"></div>
-  </section>
-
   <section id="shelf" class="grid" hidden></section>
 
-  <section class="direct">
+  <section class="direct" id="directSection" hidden>
     <h2>Continue outside DeepShelf</h2>
     <p class="sub">These archives block app access but open fine in your browser — one click each, same query.</p>
     <div class="chips" id="directLinks"></div>
@@ -79,7 +96,7 @@
 <footer class="foot">
   <div class="wrap">
     <p>DeepShelf runs locally on your machine. No accounts, no tracking, nothing uploaded. Results link straight to the holding archive — always check the rights badge before you read anything on air.</p>
-    <p class="muted">Deep-cut score and rights labels are heuristics, not legal advice.</p>
+    <p class="muted">The bizarre score, deep-cut score and rights labels are heuristics, not legal advice.</p>
   </div>
 </footer>
 

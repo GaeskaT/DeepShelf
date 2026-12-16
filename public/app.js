@@ -6,6 +6,7 @@ const SOURCE_LABEL = {
   openlibrary: 'Open Library',
   gutenberg: 'Gutenberg',
   wikisource: 'Wikisource',
+  wikipedia: 'Wikipedia',
   arxiv: 'arXiv',
   crossref: 'Crossref',
   doaj: 'DOAJ',
@@ -18,20 +19,35 @@ const MODES = {
   books: ['archive', 'openlibrary', 'gutenberg', 'googlebooks'],
   stories: ['wikisource', 'archive', 'gutenberg'],
   articles: ['openalex', 'crossref', 'doaj', 'arxiv'],
+  facts: ['wikipedia'],
+};
+
+const CATS = {
+  all: 'Everything',
+  places: 'Places & infrastructure',
+  history: 'History',
+  numbers: 'Maths & numbers',
+  language: 'Language',
+  science: 'Science & nature',
+  technology: 'Inventions & tech',
+  culture: 'Culture & arts',
 };
 
 const SKEY = 'deepshelf.saved.v1';
 
 const state = {
+  view: 'cabinet', // cabinet | dig | shelf
+  lastView: 'cabinet',
   q: '',
   mode: 'all',
-  obscure: false,
-  sort: 'relevance',
+  obscure: true,
+  cat: 'all',
+  sort: 'combined',
   items: [],
   seen: new Set(),
   sources: {},
+  pillOrder: [],
   saved: loadSaved(),
-  view: 'results',
 };
 
 let controller = null;
@@ -52,6 +68,30 @@ function persistSaved() {
 }
 const isSaved = (id) => state.saved.some((x) => x.id === id);
 
+/* ------------------------------------------------------------------ views */
+
+function applyChrome() {
+  const v = state.view;
+  $('#hero').hidden = v !== 'cabinet';
+  $('#catSeg').hidden = v !== 'cabinet';
+  $('#modeSeg').hidden = v !== 'dig';
+  $('#obscureWrap').hidden = v !== 'dig';
+  $('#pullMore').hidden = v !== 'cabinet';
+  $('#directSection').hidden = v !== 'dig';
+  $('#results').hidden = v === 'shelf';
+  $('#shelf').hidden = v !== 'shelf';
+  $('#sort').disabled = v === 'shelf';
+}
+
+function setSort(value) {
+  state.sort = value;
+  $('#sort').value = value;
+}
+
+function setCatButtons(cat) {
+  $$('#catSeg button').forEach((b) => b.classList.toggle('on', b.dataset.cat === cat));
+}
+
 /* ------------------------------------------------------------------ search */
 
 async function runSearch() {
@@ -61,17 +101,17 @@ async function runSearch() {
   if (controller) controller.abort();
   controller = new AbortController();
 
+  state.view = 'dig';
+  state.lastView = 'dig';
   state.q = q;
   state.items = [];
   state.seen = new Set();
   state.sources = {};
-  MODES[state.mode].forEach((n) => (state.sources[n] = { state: 'loading' }));
-  state.view = 'results';
+  state.pillOrder = MODES[state.mode];
+  state.pillOrder.forEach((n) => (state.sources[n] = { state: 'loading' }));
+  setSort('relevance');
+  applyChrome();
 
-  $('#empty').hidden = true;
-  $('#shelf').hidden = true;
-  $('#results').hidden = false;
-  $('#toolbar').hidden = false;
   $('#results').textContent = '';
   $('#resultCount').textContent = `Searching ${MODES[state.mode].length} archives for “${q}”…`;
   renderStatus();
@@ -102,37 +142,127 @@ async function runSearch() {
   }
 }
 
-function consume(ev) {
-  if (ev.type === 'source') {
-    const items = ev.items || [];
-    state.sources[ev.source] = { state: ev.error ? 'error' : 'ok', count: items.length, error: ev.error };
-    for (const it of items) {
-      const k = dedupeKey(it);
-      if (state.seen.has(k)) continue;
-      state.seen.add(k);
-      state.items.push(it);
+/* ----------------------------------------------------------------- cabinet */
+
+// Pulls the bizarre feed: least-known unusual facts plus obscure archive finds.
+async function loadCabinet({ append = false, cat = state.cat } = {}) {
+  if (controller) controller.abort();
+  controller = new AbortController();
+
+  state.view = 'cabinet';
+  state.lastView = 'cabinet';
+  state.q = '';
+  state.cat = CATS[cat] ? cat : 'all';
+  if (!append) {
+    state.items = [];
+    state.seen = new Set();
+    state.sources = {};
+    $('#results').textContent = '';
+  }
+  state.pillOrder = ['wikipedia', 'archive', 'wikisource'];
+  state.pillOrder.forEach((n) => (state.sources[n] = { state: 'loading' }));
+  if (!append) setSort('combined');
+  applyChrome();
+  $('#resultCount').textContent = append ? 'Pulling more of the bizarre…' : 'Pulling the bizarre and the barely known…';
+  renderStatus();
+  schedulePaint();
+  syncHash();
+
+  const seed = Math.floor(Math.random() * 2147483647) + 1;
+  const params = new URLSearchParams({ cat: state.cat, seed: String(seed) });
+  try {
+    const res = await fetch(`/api/cabinet?${params}`, { signal: controller.signal });
+    if (!res.ok || !res.body) throw new Error(`Cabinet failed (${res.status})`);
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let nl;
+      while ((nl = buf.indexOf('\n')) >= 0) {
+        const line = buf.slice(0, nl).trim();
+        buf = buf.slice(nl + 1);
+        if (line) consume(JSON.parse(line));
+      }
     }
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    $('#resultCount').textContent = `Cabinet error: ${err.message}`;
+  }
+}
+
+function mergeItems(items) {
+  let added = 0;
+  for (const it of items || []) {
+    const k = dedupeKey(it);
+    if (state.seen.has(k)) continue;
+    state.seen.add(k);
+    state.items.push(it);
+    added++;
+  }
+  return added;
+}
+
+function consume(ev) {
+  if (ev.type === 'start') {
+    state.pillOrder = ev.sources || [];
+    state.sources = {};
+    state.pillOrder.forEach((n) => (state.sources[n] = { state: 'loading' }));
+    renderStatus();
+  } else if (ev.type === 'facts') {
+    const added = mergeItems(ev.items);
+    state.sources.wikipedia = { state: ev.error ? 'error' : 'ok', count: added, error: ev.error };
     renderStatus();
     schedulePaint();
+    updateCount();
+  } else if (ev.type === 'source') {
+    const added = mergeItems(ev.items);
+    const prev = state.sources[ev.source];
+    const count = (prev?.state === 'ok' ? prev.count : 0) + added;
+    state.sources[ev.source] = { state: ev.error ? 'error' : 'ok', count, error: ev.error };
+    renderStatus();
+    schedulePaint();
+    updateCount();
   } else if (ev.type === 'done') {
     updateCount();
   }
 }
 
 const SORT_NOTE = {
-  rarity: 'deep cuts ranked first',
+  combined: 'weirdest & least known first',
+  bizarre: 'most bizarre first',
+  rarity: 'least known first',
   relevance: 'top match from each archive first',
   newest: 'newest first',
 };
 
 function updateCount() {
   const n = state.items.length;
-  $('#resultCount').textContent =
-    state.view === 'shelf'
-      ? `${state.saved.length} on the shelf`
-      : n
-        ? `${n} result${n === 1 ? '' : 's'} — ${SORT_NOTE[state.sort]}`
+  if (state.view === 'shelf') {
+    $('#resultCount').textContent = `${state.saved.length} on the shelf`;
+    return;
+  }
+  const loading = Object.values(state.sources).some((s) => s.state === 'loading');
+  if (loading && !n) {
+    $('#resultCount').textContent =
+      state.view === 'cabinet'
+        ? 'Pulling the bizarre and the barely known…'
+        : `Searching ${MODES[state.mode].length} archives for “${state.q}”…`;
+    return;
+  }
+  if (!n) {
+    $('#resultCount').textContent = loading
+      ? 'Pulling…'
+      : state.view === 'cabinet'
+        ? 'The cabinet came back empty — pull again.'
         : 'Nothing found across these archives. Try a broader term or another mode.';
+    return;
+  }
+  const noun = state.view === 'cabinet' ? 'bizarre find' : 'result';
+  $('#resultCount').textContent =
+    `${n} ${noun}${n === 1 ? '' : 's'} — ${SORT_NOTE[state.sort] || ''}${loading ? ' · still pulling…' : ''}`;
 }
 
 const dedupeKey = (it) =>
@@ -151,6 +281,9 @@ function schedulePaint() {
 
 function ordered() {
   const items = [...state.items];
+  const mix = (x) => (x.bizarre ?? 50) * 0.5 + x.rarity * 0.5;
+  if (state.sort === 'combined') return items.sort((a, b) => mix(b) - mix(a) || a.rank - b.rank);
+  if (state.sort === 'bizarre') return items.sort((a, b) => (b.bizarre ?? 0) - (a.bizarre ?? 0) || b.rarity - a.rarity || a.rank - b.rank);
   if (state.sort === 'rarity') return items.sort((a, b) => b.rarity - a.rarity || a.rank - b.rank);
   if (state.sort === 'newest') return items.sort((a, b) => (b.year || 0) - (a.year || 0) || a.rank - b.rank);
   return items.sort((a, b) => a.rank - b.rank || b.rarity - a.rarity);
@@ -163,13 +296,30 @@ function paint() {
   if (!items.length && state.view === 'shelf') {
     const p = document.createElement('p');
     p.className = 'empty-note';
-    p.textContent = 'Your shelf is empty. Hit “+ Shelf” on any result to keep it for the episode.';
+    p.textContent = 'Your shelf is empty. Hit “+ Shelf” on any find to keep it for the episode.';
     target.append(p);
     return;
   }
   const frag = document.createDocumentFragment();
   items.forEach((it) => frag.append(card(it)));
   target.append(frag);
+}
+
+function meter(label, value, title) {
+  const wrap = document.createElement('div');
+  wrap.className = 'rarity';
+  wrap.title = title;
+  const name = document.createElement('b');
+  name.className = 'mlabel';
+  name.textContent = label;
+  const rail = document.createElement('span');
+  const fill = document.createElement('i');
+  fill.style.width = `${value}%`;
+  rail.append(fill);
+  const num = document.createElement('em');
+  num.textContent = value;
+  wrap.append(name, rail, num);
+  return wrap;
 }
 
 function card(it) {
@@ -183,11 +333,16 @@ function card(it) {
   kind.textContent = it.kind;
   const src = document.createElement('span');
   src.className = 'src';
-  src.textContent = SOURCE_LABEL[it.source] || it.source;
+  src.textContent = (SOURCE_LABEL[it.source] || it.source) + (it.categoryLabel ? ` · ${it.categoryLabel}` : '');
   const yr = document.createElement('span');
   yr.className = 'yr';
   yr.textContent = it.year || '·';
   head.append(kind, src, yr);
+
+  const body = document.createElement('div');
+  body.className = 'card-body';
+  const text = document.createElement('div');
+  text.className = 'card-text';
 
   const h = document.createElement('h3');
   const a = document.createElement('a');
@@ -196,14 +351,45 @@ function card(it) {
   a.rel = 'noopener noreferrer';
   a.textContent = it.title;
   h.append(a);
+  text.append(h);
 
-  const by = document.createElement('p');
-  by.className = 'by';
-  by.textContent = it.creators.length ? it.creators.join(' · ') : '';
+  if (it.creators?.length) {
+    const by = document.createElement('p');
+    by.className = 'by';
+    by.textContent = it.creators.join(' · ');
+    text.append(by);
+  }
 
-  const desc = document.createElement('p');
-  desc.className = 'desc';
-  desc.textContent = it.description || '';
+  const descText = it.hook || it.description || '';
+  if (descText) {
+    const desc = document.createElement('p');
+    desc.className = it.hook ? 'desc hook' : 'desc';
+    desc.textContent = descText;
+    if (it.hook && it.description) desc.title = it.description;
+    text.append(desc);
+  }
+
+  if (it.thumb) {
+    el.classList.add('with-thumb');
+    const img = document.createElement('img');
+    img.className = 'thumb';
+    img.src = it.thumb;
+    img.alt = '';
+    img.loading = 'lazy';
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('error', () => img.remove());
+    body.append(text, img);
+  } else {
+    body.append(text);
+  }
+  el.append(head, body);
+
+  if (it.meta) {
+    const meta = document.createElement('p');
+    meta.className = 'meta';
+    meta.textContent = it.meta;
+    el.append(meta);
+  }
 
   const foot = document.createElement('div');
   foot.className = 'card-foot';
@@ -213,16 +399,12 @@ function card(it) {
   rights.textContent = it.rights.label;
   rights.title = 'Rights are inferred from the source record — verify before publishing.';
 
-  const rar = document.createElement('div');
-  rar.className = 'rarity';
-  rar.title = 'Deep-cut score: fewer copies / downloads / citations rises higher.';
-  const rail = document.createElement('span');
-  const fill = document.createElement('i');
-  fill.style.width = `${it.rarity}%`;
-  rail.append(fill);
-  const num = document.createElement('em');
-  num.textContent = it.rarity;
-  rar.append(rail, num);
+  const scores = document.createElement('div');
+  scores.className = 'scores';
+  if (typeof it.bizarre === 'number') {
+    scores.append(meter('Weird', it.bizarre, 'Bizarre score: how strange the record reads. Heuristic, not a verdict.'));
+  }
+  scores.append(meter('Cut', it.rarity, 'Deep-cut score: fewer copies / downloads / languages rises higher.'));
 
   const actions = document.createElement('div');
   actions.className = 'card-actions';
@@ -244,16 +426,7 @@ function card(it) {
   script.addEventListener('click', () => openScript(it));
   actions.append(save, cite, script);
 
-  foot.append(rights, rar);
-  el.append(head, h);
-  if (by.textContent) el.append(by);
-  if (desc.textContent) el.append(desc);
-  if (it.meta) {
-    const meta = document.createElement('p');
-    meta.className = 'meta';
-    meta.textContent = it.meta;
-    el.append(meta);
-  }
+  foot.append(rights, scores);
   el.append(foot, actions);
   return el;
 }
@@ -293,7 +466,8 @@ function flash(btn, text) {
 function renderStatus() {
   const wrap = $('#status');
   wrap.textContent = '';
-  for (const n of MODES[state.mode]) {
+  const order = state.pillOrder.length ? state.pillOrder : MODES[state.mode];
+  for (const n of order) {
     const s = state.sources[n] || { state: 'idle' };
     const pill = document.createElement('span');
     pill.className = `pill ${s.state}`;
@@ -321,16 +495,20 @@ function download(name, text, type) {
 function packet(items) {
   const out = [
     '# DeepShelf research packet',
-    `_${state.q ? `Query: ${state.q}` : 'Saved shelf'} · ${new Date().toLocaleString()}_`,
+    `_${state.view === 'cabinet' ? `Cabinet · ${CATS[state.cat] || 'Everything'}` : state.q ? `Dig: ${state.q}` : 'Saved shelf'} · ${new Date().toLocaleString()}_`,
     '',
   ];
   items.forEach((it, i) => {
     out.push(`## ${i + 1}. ${it.title}`);
+    if (it.categoryLabel) out.push(`**Category:** ${it.categoryLabel}`);
     if (it.creators.length) out.push(`**Creator:** ${it.creators.join(', ')}`);
     if (it.year) out.push(`**Year:** ${it.year}`);
     out.push(`**Source:** ${SOURCE_LABEL[it.source]} — **Rights:** ${it.rights.label}`);
+    const scores = [typeof it.bizarre === 'number' ? `bizarre ${it.bizarre}/95` : '', `deep cut ${it.rarity}/95`].filter(Boolean);
+    out.push(`**Scores:** ${scores.join(' · ')}`);
     out.push(`**Link:** ${it.url}`);
-    if (it.description) out.push('', it.description);
+    if (it.hook) out.push('', it.hook);
+    if (it.description && it.description !== it.hook) out.push('', it.description);
     out.push('', '- [ ] Hook / why it matters for the video', '- [ ] Rights cleared for broadcast', '');
   });
   return out.join('\n');
@@ -338,15 +516,28 @@ function packet(items) {
 
 function csv(items) {
   const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const rows = [['title', 'creators', 'year', 'source', 'rights', 'deep_cut', 'url']];
+  const rows = [['title', 'creators', 'year', 'source', 'rights', 'bizarre', 'deep_cut', 'url']];
   items.forEach((it) =>
-    rows.push([it.title, it.creators.join('; '), it.year || '', SOURCE_LABEL[it.source], it.rights.label, it.rarity, it.url]),
+    rows.push([
+      it.title,
+      it.creators.join('; '),
+      it.year || '',
+      SOURCE_LABEL[it.source],
+      it.rights.label,
+      it.bizarre ?? '',
+      it.rarity,
+      it.url,
+    ]),
   );
   return rows.map((r) => r.map(esc).join(',')).join('\r\n');
 }
 
 const currentSet = () => (state.view === 'shelf' ? [...state.saved].reverse() : ordered());
-const slug = () => (state.q || 'shelf').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'deepshelf';
+const slug = () =>
+  (state.view === 'cabinet' ? `cabinet-${state.cat}` : state.q || 'shelf')
+    .replace(/[^a-z0-9]+/gi, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase() || 'deepshelf';
 
 /* ---------------------------------------------------------- narration draft */
 
@@ -358,6 +549,7 @@ const KIND_SPOKEN = {
   text: 'a text',
   paper: 'a preprint',
   article: 'an article',
+  fact: 'an encyclopedia entry',
 };
 
 // `say` is narration copy that gets read aloud; `note` stays in the production block.
@@ -400,6 +592,10 @@ const SOURCE_NOTES = {
   wikisource: {
     say: 'Wikisource is a community transcription, proofread by volunteers rather than by a press, so each sentence that gets read aloud is a sentence worth checking against the scan.',
     note: 'Community transcription — spot-check every sentence you read aloud.',
+  },
+  wikipedia: {
+    say: 'The entry comes from Wikipedia, written by volunteers under a share-alike licence, so the surprising sentence is a claim on an encyclopedia page rather than a primary source — the references at the bottom of the article are where it gets checked.',
+    note: 'Community encyclopedia entry (CC BY-SA) — verify the surprising claim against the cited source before broadcast.',
   },
   arxiv: {
     say: 'This is a preprint: not peer-reviewed, and a draft of something that may have changed since. Any figure or claim gets cited from the published version.',
@@ -465,7 +661,7 @@ function relatedRecords(item) {
 const quotedField = (r) => {
   const d = stripInvisible(r.description);
   if (!d) return '';
-  if (isRawSnippet(d)) return `catalogue furniture (not read aloud): ${quote(clipQuote(d))}`;
+  if (isRawSnippet(d, r.source)) return `catalogue furniture (not read aloud): ${quote(clipQuote(d))}`;
   if (r.source === 'gutenberg') return `subjects: ${quote(clipQuote(d))}`;
   if (r.source === 'crossref' || r.source === 'openalex') return `venue: ${quote(clipQuote(d))}`;
   if (r.source === 'wikisource') return `excerpt: ${quote(clipQuote(d))}`;
@@ -478,7 +674,7 @@ function relatedSentence(primary) {
     const bits = [`${label} returns this title too${r.year ? `, dated ${r.year}` : ''}.`];
     if (r.meta) bits.push(/\d/.test(r.meta) ? `Its record reports ${quote(r.meta)}.` : `Its record says only ${quote(r.meta)}.`);
     const d = stripInvisible(r.description);
-    if (d && !isRawSnippet(d)) {
+    if (d && !isRawSnippet(d, r.source)) {
       if (d.toLowerCase() === stripInvisible(primary.description).toLowerCase()) bits.push('It repeats the same summary, word for word.');
       else if (r.source === 'gutenberg') bits.push(`It files its edition under the subjects ${quote(d)}.`);
       else if (r.source === 'crossref' || r.source === 'openalex') bits.push(`It places its edition in ${quote(d)}.`);
@@ -529,7 +725,7 @@ function metaSpoken(it) {
       say: `The record counts ${quote(m)}, which is about ${readTime(wc)} read straight through at ${WPM} words a minute.`,
     };
   }
-  if (/download|citation/i.test(m)) {
+  if (/download|citation|language edition|reads?\b|views?\b/i.test(m)) {
     return { kind: 'usage', say: `The record reports ${quote(m)} — the figure the deep-cut score is built from.` };
   }
   if (/edition/i.test(m)) {
@@ -557,7 +753,7 @@ function recordFacts(it) {
   if (!it.year) gaps.push(GAP_WORDS.date);
   // Venue, subject and excerpt fields are not summaries: Crossref/OpenAlex carry a journal name,
   // Gutenberg a subject list, Wikisource a fragment of the text itself.
-  const hasSummary = desc && !isRawSnippet(desc) && !['crossref', 'openalex', 'gutenberg', 'wikisource'].includes(it.source);
+  const hasSummary = desc && !isRawSnippet(desc, it.source) && !['crossref', 'openalex', 'gutenberg', 'wikisource'].includes(it.source);
   if (!hasSummary) gaps.push(GAP_WORDS.summary);
   if (!meta || meta.kind === 'label') gaps.push(GAP_WORDS.usage);
 
@@ -571,8 +767,8 @@ const stripInvisible = (s) =>
     .replace(/\s+/g, ' ')
     .trim();
 
-const isRawSnippet = (s) =>
-  /\d{5,}/.test(s) || (String(s).match(/\b[A-ZÀ-Ÿ]{4,}\b/g) || []).length >= 3;
+const isRawSnippet = (s, source) =>
+  source !== 'wikipedia' && (/\d{5,}/.test(s) || (String(s).match(/\b[A-ZÀ-Ÿ]{4,}\b/g) || []).length >= 3);
 
 function buildScript(item) {
   const it = item;
@@ -588,18 +784,18 @@ function buildScript(item) {
 
   say(
     state.q
-      ? `I found ${quote(it.title)} while looking for ${state.q}. ${n ? `It came out of ${n} archives searched at once, and out of everything they returned, this is the record that stayed with me.` : ''}`
-      : `I found ${quote(it.title)} on the shelf I keep coming back to. ${archive} is what holds it. Out of everything in there, this is the record that stayed with me.`,
+      ? `I found ${quote(it.title)} while looking for ${state.q}. ${n ? `It came out of ${n} archive${n === 1 ? '' : 's'} searched at once, and out of everything they returned, this is the record that stayed with me.` : ''}`
+      : `I found ${quote(it.title)} in the cabinet I keep coming back to. ${archive} is what holds it. Out of everything in there, this is the record that stayed with me.`,
   );
   say(`Before anything is said about what it means, here is what the records actually claim — quoted from the catalogue entries, not paraphrased from memory.`);
 
   say(rec.stated.join(' '));
-  if (desc && isRawSnippet(desc)) {
+  if (desc && isRawSnippet(desc, it.source)) {
     say(
       `${archive} hands back no written summary of this. What comes through is catalogue furniture — identifiers, field labels, headings lifted out of the page. It is a pointer to the record, not copy, and none of it gets read aloud.`,
     );
   } else if (desc) {
-    const cut = desc.length >= 300;
+    const cut = it.source !== 'wikipedia' && desc.length >= 300;
     const body = cut ? `${desc.replace(/[.\s]+$/, '')}…` : desc;
     if (it.source === 'gutenberg') {
       say(`Gutenberg files it under the subjects ${quote(body)}, which are tags on a shelf rather than a summary of the text.`);
@@ -664,6 +860,17 @@ function buildScript(item) {
           ? ` It is not unknown, exactly — but it is not on anyone's shortlist either.`
           : ` By this scale the item is well travelled, so the question is not why it was missed but why nobody has argued about it.`),
   );
+
+  if (typeof it.bizarre === 'number') {
+    say(
+      `On the bizarre scale it sits at ${it.bizarre} out of 95 — ` +
+        (it.bizarre >= 80
+          ? `the strange end of the shelf, the kind of thing that would not be believed if it were not documented.`
+          : it.bizarre >= 60
+            ? `properly odd, though it does not always look it at first.`
+            : `odd in a quiet way rather than a loud one.`),
+    );
+  }
 
   say(rights.say);
 
@@ -823,16 +1030,16 @@ function renderDirect() {
 /* ------------------------------------------------------------------- wiring */
 
 const SUGGESTIONS = [
-  'pulp magazine',
+  'monstrous births',
+  'mystery airship',
+  'sea serpent',
   'penny dreadful',
-  'dime novel',
-  'samizdat',
-  'chapbook',
-  'spiritualism',
-  'airship panic',
-  'cabinet of curiosities',
-  'lost colony',
-  'phrenology',
+  'spontaneous combustion',
+  'hollow earth',
+  'dancing mania',
+  'prester john',
+  'perpetual motion',
+  'spirit rapping',
 ];
 
 function renderSuggestions() {
@@ -860,40 +1067,45 @@ function setMode(mode) {
 
 function syncHash() {
   const p = new URLSearchParams();
-  if (state.q) p.set('q', state.q);
-  if (state.mode !== 'all') p.set('mode', state.mode);
-  if (state.obscure) p.set('obscure', '1');
+  const view = state.view === 'shelf' ? state.lastView : state.view;
+  if (view === 'dig' && state.q) {
+    p.set('q', state.q);
+    if (state.mode !== 'all') p.set('mode', state.mode);
+    if (state.obscure) p.set('obscure', '1');
+  } else if (view === 'cabinet' && state.cat !== 'all') {
+    p.set('cat', state.cat);
+  }
   const hash = p.toString();
   history.replaceState(null, '', hash ? `#${hash}` : location.pathname);
 }
 
-function restoreFromHash() {
-  if (!location.hash) return;
-  const p = new URLSearchParams(location.hash.slice(1));
-  const q = p.get('q');
-  if (!q) return;
-  $('#q').value = q;
-  if (MODES[p.get('mode')]) setMode(p.get('mode'));
-  if (p.get('obscure') === '1') {
-    state.obscure = true;
-    $('#obscure').checked = true;
+function startFromHash() {
+  const p = new URLSearchParams((location.hash || '').replace(/^#/, ''));
+  const q = (p.get('q') || '').trim();
+  if (q) {
+    $('#q').value = q;
+    if (MODES[p.get('mode')]) {
+      state.mode = p.get('mode');
+      $$('#modeSeg button').forEach((b) => b.classList.toggle('on', b.dataset.mode === state.mode));
+    }
+    state.obscure = p.get('obscure') !== '0';
+    $('#obscure').checked = state.obscure;
+    runSearch();
+    return;
   }
-  runSearch();
+  const cat = CATS[p.get('cat')] ? p.get('cat') : 'all';
+  setCatButtons(cat);
+  loadCabinet({ cat });
 }
 
-function showView(view) {
-  state.view = view;
-  const shelf = view === 'shelf';
-  $('#shelf').hidden = !shelf;
-  $('#results').hidden = shelf;
-  $('#empty').hidden = true;
-  $('#toolbar').hidden = shelf ? !state.items.length : false;
-  if (shelf) {
-    $('#toolbar').hidden = false;
-    $('#sort').disabled = true;
+function toggleShelf() {
+  if (state.view === 'shelf') {
+    state.view = state.lastView;
   } else {
-    $('#sort').disabled = false;
+    state.lastView = state.view;
+    state.view = 'shelf';
   }
+  applyChrome();
   updateCount();
   paint();
 }
@@ -910,9 +1122,18 @@ $('#modeSeg').addEventListener('click', (e) => {
   if (btn) setMode(btn.dataset.mode);
 });
 
+$('#catSeg').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-cat]');
+  if (!btn) return;
+  setCatButtons(btn.dataset.cat);
+  loadCabinet({ cat: btn.dataset.cat });
+});
+
+$('#pullMore').addEventListener('click', () => loadCabinet({ append: true }));
+
 $('#obscure').addEventListener('change', (e) => {
   state.obscure = e.target.checked;
-  if (state.q) runSearch();
+  if (state.view === 'dig' && state.q) runSearch();
   else syncHash();
 });
 
@@ -922,7 +1143,9 @@ $('#sort').addEventListener('change', (e) => {
   updateCount();
 });
 
-$('#shelfBtn').addEventListener('click', () => showView(state.view === 'shelf' ? 'results' : 'shelf'));
+$('#shelfBtn').addEventListener('click', toggleShelf);
+
+window.addEventListener('hashchange', startFromHash);
 
 $('#exportMd').addEventListener('click', () =>
   download(`deepshelf-${slug()}.md`, packet(currentSet()), 'text/markdown'),
@@ -971,4 +1194,5 @@ $('#shelfCount').textContent = state.saved.length;
 renderSuggestions();
 renderStatus();
 renderDirect();
-restoreFromHash();
+applyChrome();
+startFromHash();

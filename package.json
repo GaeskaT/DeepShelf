@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Deep-archive research for non-mainstream books, stories and articles",
+  "description": "Cabinet of the most bizarre, least-known stories and facts, plus deep-archive research for non-mainstream books, stories and articles",
   "scripts": {
     "start": "node server.mjs"
   }
