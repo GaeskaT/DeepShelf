@@ -422,7 +422,7 @@ function card(it) {
   script.type = 'button';
   script.className = 'mini accent';
   script.textContent = 'Script';
-  script.title = 'Write the narration in prose — quotes every record that carries this work';
+  script.title = 'Write a casual, story-like narration — quotes every record that carries this work';
   script.addEventListener('click', () => openScript(it));
   actions.append(save, cite, script);
 
@@ -555,66 +555,66 @@ const KIND_SPOKEN = {
 // `say` is narration copy that gets read aloud; `note` stays in the production block.
 const RIGHTS_NOTES = {
   pd: {
-    say: 'The record is flagged as public domain, which means the pages can go on screen and the language can be read at length, not just glanced at in quotation marks.',
+    say: "Rights? The record says public domain, which is great news — we can show the pages on screen and read a big chunk of it out loud, not just a quick quote.",
     note: 'safe to show the scan or page on screen.',
   },
   oa: {
-    say: 'It sits under an open licence, so quoting it is comfortable as long as the journal or archive is credited on screen.',
+    say: "It's under an open licence, so quoting it is pretty comfortable — just credit the journal or archive on screen.",
     note: 'short excerpts are normally fine; credit the journal on screen.',
   },
   borrow: {
-    say: 'It is borrowable rather than free, so none of the original wording goes on screen and this treatment stays a paraphrase.',
+    say: "It's borrowable, not free. So none of the original wording goes on screen, and this whole thing stays a paraphrase.",
     note: 'do not screen the full text; paraphrase from a library copy.',
   },
   copyright: {
-    say: 'It is still in copyright. It belongs in the argument, not on the screen — a line or two, attributed, and no more than that.',
+    say: "It's still in copyright. That makes it background, not something to put on screen — a line or two with credit, and that's it.",
     note: 'background research only. Quote briefly; never show pages.',
   },
   unknown: {
-    say: 'Nothing in the record settles the rights position, so until the holding archive states its terms this stays reference material and nothing from it goes on air.',
+    say: "Nobody's settled the rights on this one yet. Until the holding archive spells out its terms, it stays reference only, and nothing from it goes on air.",
     note: 'reference only until you confirm the holding archive terms.',
   },
 };
 
 const SOURCE_NOTES = {
   archive: {
-    say: 'The Internet Archive entry was written by whoever scanned it, so the date and the attribution are claims rather than facts until they are read off the title page of the scan itself.',
+    say: "Quick heads-up about the Internet Archive: whoever scanned this thing wrote the entry, so the date and the name on it are claims, not facts yet. Those get checked against the title page of the actual scan.",
     note: 'Internet Archive metadata is user-supplied — confirm date and attribution against the scan title page.',
   },
   openlibrary: {
-    say: 'This comes out of a library catalogue, which describes editions rather than the text, so the edition being quoted has to be named before anything is said about the book.',
+    say: "This comes from a library listing, and listings describe editions, not the words inside. So before we say anything about the book, we name the exact edition being quoted.",
     note: 'Library catalogue data — confirm which edition you are quoting.',
   },
   gutenberg: {
-    say: 'The Gutenberg text is a volunteer transcription, which means a typo is a typo in the file and not in the original. Every quotation goes back to a page scan before it goes on air.',
+    say: "Gutenberg's text was typed up by volunteers. So a typo in the file might just be a typo in the file, not how it was printed. Every quote goes back to a page scan before it goes on air.",
     note: 'Volunteer transcription — check any quote against a page scan first.',
   },
   wikisource: {
-    say: 'Wikisource is a community transcription, proofread by volunteers rather than by a press, so each sentence that gets read aloud is a sentence worth checking against the scan.',
+    say: "Wikisource is proofread by volunteers, not a publishing house. It's good, but it's not perfect, so every sentence we read out loud is worth a glance against the scan.",
     note: 'Community transcription — spot-check every sentence you read aloud.',
   },
   wikipedia: {
-    say: 'The entry comes from Wikipedia, written by volunteers under a share-alike licence, so the surprising sentence is a claim on an encyclopedia page rather than a primary source — the references at the bottom of the article are where it gets checked.',
+    say: "This one's off Wikipedia — written by volunteers under a share-alike licence. So the wild sentence is a claim on an encyclopedia page, not a primary source yet. The footnotes at the bottom are where it actually gets checked.",
     note: 'Community encyclopedia entry (CC BY-SA) — verify the surprising claim against the cited source before broadcast.',
   },
   arxiv: {
-    say: 'This is a preprint: not peer-reviewed, and a draft of something that may have changed since. Any figure or claim gets cited from the published version.',
+    say: "This is a preprint, which means not peer-reviewed yet and maybe a rough draft of something that changed later. Any number or claim gets taken from the published version.",
     note: 'Preprint — cite the published version for any figure or claim.',
   },
   crossref: {
-    say: 'What came back is journal metadata rather than the paper itself, so the page numbers and the published PDF have to be in hand before anything is quoted.',
+    say: "What came back is the journal's basic listing info, not the paper itself. So the page numbers and the actual published PDF have to be in hand before we quote a single word.",
     note: 'Journal metadata — get page numbers and the published PDF before quoting.',
   },
   doaj: {
-    say: 'It is open access, which covers reading and quoting, but the licence attached to the specific article still decides whether figures and tables can be reproduced.',
+    say: "It's open access, which is great for reading and quoting — but the licence on this exact article still decides whether we can reuse its figures and tables.",
     note: 'Open-access journal — check the licence before reusing figures.',
   },
   openalex: {
-    say: 'OpenAlex is an aggregated record, a summary of a summary, so the DOI gets followed back to the publisher version before anything here is repeated as fact.',
+    say: "OpenAlex gives us an aggregated record — basically a summary of a summary. Follow the DOI back to the publisher's version before repeating anything here as fact.",
     note: 'Aggregated record — follow the DOI to the publisher version of record.',
   },
   googlebooks: {
-    say: 'The Google Books entry is metadata plus a preview, and previews are patchwork, so the edition and the viewability of each page both get confirmed before anything is quoted.',
+    say: "Google Books gives us a listing plus a preview, and previews are patchy. So the exact edition and whether each page is viewable both get checked before anything is quoted.",
     note: 'Google Books metadata — confirm the edition and that the page is viewable.',
   },
 };
@@ -671,17 +671,17 @@ const quotedField = (r) => {
 function relatedSentence(primary) {
   return (r) => {
     const label = SOURCE_LABEL[r.source] || 'the archive';
-    const bits = [`${label} returns this title too${r.year ? `, dated ${r.year}` : ''}.`];
-    if (r.meta) bits.push(/\d/.test(r.meta) ? `Its record reports ${quote(r.meta)}.` : `Its record says only ${quote(r.meta)}.`);
+    const bits = [`${label} has the same title${r.year ? `, dated ${r.year}` : ''}.`];
+    if (r.meta) bits.push(/\d/.test(r.meta) ? `Its record shows ${quote(r.meta)}.` : `The only extra thing its record says is ${quote(r.meta)}.`);
     const d = stripInvisible(r.description);
     if (d && !isRawSnippet(d, r.source)) {
-      if (d.toLowerCase() === stripInvisible(primary.description).toLowerCase()) bits.push('It repeats the same summary, word for word.');
+      if (d.toLowerCase() === stripInvisible(primary.description).toLowerCase()) bits.push("And it's the same blurb, word for word.");
       else if (r.source === 'gutenberg') bits.push(`It files its edition under the subjects ${quote(d)}.`);
-      else if (r.source === 'crossref' || r.source === 'openalex') bits.push(`It places its edition in ${quote(d)}.`);
-      else if (r.source === 'wikisource') bits.push(`It quotes a passage: ${quote(d, true)}`);
+      else if (r.source === 'crossref' || r.source === 'openalex') bits.push(`It places it in ${quote(d)}.`);
+      else if (r.source === 'wikisource') bits.push(`It quotes a piece of it: ${quote(d, true)}`);
       else bits.push(`Its summary reads: ${quote(d, true)}`);
     } else if (d) {
-      bits.push('Its description is catalogue furniture rather than prose, so none of it is read here.');
+      bits.push("Its description is scraped page junk, so we're not reading that out.");
     }
     return bits.join(' ');
   };
@@ -708,10 +708,10 @@ const readTime = (words) => {
 
 // Narration may only assert what the catalogue record actually carries.
 const GAP_WORDS = {
-  creator: { short: 'creator', speak: 'who wrote it' },
-  date: { short: 'date', speak: 'when it appeared' },
-  summary: { short: 'summary', speak: 'how the archive characterises it' },
-  usage: { short: 'usage figure', speak: 'how often anyone has touched it' },
+  creator: { short: 'creator', speak: 'who wrote it', plain: 'who made it' },
+  date: { short: 'date', speak: 'when it showed up', plain: 'when it showed up' },
+  summary: { short: 'summary', speak: 'what it actually says', plain: 'what it actually says' },
+  usage: { short: 'usage figure', speak: 'how many people have even touched it', plain: 'how many people have even touched it' },
 };
 
 // The `meta` string is a different shape of fact per archive; never call a word count "traffic".
@@ -722,30 +722,35 @@ function metaSpoken(it) {
   if (wc) {
     return {
       kind: 'size',
-      say: `The record counts ${quote(m)}, which is about ${readTime(wc)} read straight through at ${WPM} words a minute.`,
+      say: `The record counts ${quote(m)} — that's roughly ${readTime(wc)} of reading if you go straight through at ${WPM} words a minute.`,
     };
   }
   if (/download|citation|language edition|reads?\b|views?\b/i.test(m)) {
-    return { kind: 'usage', say: `The record reports ${quote(m)} — the figure the deep-cut score is built from.` };
+    return {
+      kind: 'usage',
+      say: `The record shows ${quote(m)}, and that's the exact kind of number that decides how hidden something is.`,
+    };
   }
   if (/edition/i.test(m)) {
-    return { kind: 'scarcity', say: `The record reports ${quote(m)}, and how widely a work was printed is how deep or shallow it sits.` };
+    return {
+      kind: 'scarcity',
+      say: `The record shows ${quote(m)}. How many editions a thing got is a pretty big clue to how far it travelled.`,
+    };
   }
-  return { kind: 'label', say: `The record carries one other line — ${quote(m)} — and nothing more about how far it has travelled.` };
+  return { kind: 'label', say: `There's one more line on the record — ${quote(m)} — and that's it. Nothing about how many people have actually seen it.` };
 }
 
 function recordFacts(it) {
-  const title = quote(it.title);
   const by = andJoin(it.creators);
   const desc = stripInvisible(it.description);
   const meta = metaSpoken(it);
 
   const stated = [];
-  if (by && it.year) stated.push(`${title} is listed as the work of ${by}, appearing in ${it.year}.`);
-  else if (by) stated.push(`${title} is listed as the work of ${by}. No date is attached to the record.`);
-  else if (it.year) stated.push(`${title} appears in ${it.year}. The record carries no author.`);
-  else stated.push(`The record names no author and no date for ${title}.`);
-  stated.push(`It is held by ${SOURCE_LABEL[it.source] || 'the archive'}, catalogued as ${KIND_SPOKEN[it.kind] || 'a document'}.`);
+  if (by && it.year) stated.push(`The name on the record is ${by}, and it's dated ${it.year}.`);
+  else if (by) stated.push(`The name on the record is ${by}. No date anywhere.`);
+  else if (it.year) stated.push(`It's dated ${it.year}, and nobody's name is attached.`);
+  else stated.push(`The record gives a title, no author, and no date.`);
+  stated.push(`It lives at ${SOURCE_LABEL[it.source] || 'the archive'}, filed as ${KIND_SPOKEN[it.kind] || 'a document'}.`);
   if (meta) stated.push(meta.say);
 
   const gaps = [];
@@ -770,6 +775,13 @@ const stripInvisible = (s) =>
 const isRawSnippet = (s, source) =>
   source !== 'wikipedia' && (/\d{5,}/.test(s) || (String(s).match(/\b[A-ZÀ-Ÿ]{4,}\b/g) || []).length >= 3);
 
+const seedOf = (s) => {
+  let h = 0;
+  for (const ch of String(s || '')) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return h;
+};
+const pickFor = (arr, seed) => arr[seed % arr.length];
+
 function buildScript(item) {
   const it = item;
   const rec = recordFacts(it);
@@ -778,97 +790,130 @@ function buildScript(item) {
   const source = SOURCE_NOTES[it.source] || {};
   const archive = SOURCE_LABEL[it.source] || 'the archive';
   const others = relatedRecords(it);
-  const n = (MODES[state.mode] || []).length;
   const P = [];
   const say = (t) => P.push(String(t || '').replace(/\s+/g, ' ').trim());
+  const seed = seedOf(`${it.title}|${it.source}|${it.year || ''}`);
+  const title = quote(it.title);
 
+  // Hook: start on the title, the name and the date — never on "I found this while
+  // searching for...". The search context comes after the hook has landed.
+  let hook;
+  if (rec.by && it.year) {
+    hook = pickFor([
+      `${rec.by} is the name on ${title} — dated ${it.year} — and honestly, the title alone makes you look twice.`,
+      `${it.year}. ${rec.by}. And a title that stops you mid-scroll: ${title}.`,
+      `${rec.by} put out ${title} in ${it.year}, and the title alone tells you this is going to be a strange ride.`,
+    ], seed);
+  } else if (rec.by) {
+    hook = pickFor([
+      `${rec.by} is the name on ${title}, and the title alone makes you look twice. The record doesn't give a date.`,
+      `No date on this one — just ${rec.by}, and a title that stops you mid-scroll: ${title}.`,
+    ], seed);
+  } else if (it.year) {
+    hook = pickFor([
+      `Somebody in ${it.year} put out something called ${title}. The record doesn't say who, which is already a little suspicious.`,
+      `${title}. Dated ${it.year}. No name attached — and the title alone makes you look twice.`,
+    ], seed);
+  } else {
+    hook = pickFor([
+      `There's something called ${title}, and the record doesn't say who made it or when. The title alone makes you look twice.`,
+      `${title}. No author. No date. Just a title that makes you look twice.`,
+    ], seed);
+  }
+  say(hook);
   say(
     state.q
-      ? `I found ${quote(it.title)} while looking for ${state.q}. ${n ? `It came out of ${n} archive${n === 1 ? '' : 's'} searched at once, and out of everything they returned, this is the record that stayed with me.` : ''}`
-      : `I found ${quote(it.title)} in the cabinet I keep coming back to. ${archive} is what holds it. Out of everything in there, this is the record that stayed with me.`,
+      ? pickFor([
+          `You went digging for ${quote(state.q)} and ${archive} handed back this. Here's what the record can actually prove — and what it flat-out doesn't know.`,
+          `It turned up while digging for ${quote(state.q)}, sitting in ${archive}. Here's what the record backs up — and where it goes completely quiet.`,
+        ], seed)
+      : pickFor([
+          `I dug it out of ${archive} and went looking for what's really behind it. Here's what the record can actually prove — and what it flat-out doesn't know.`,
+          `It came out of ${archive}. I went chasing the story behind that title, and here's what the record backs up — and where it goes completely quiet.`,
+        ], seed),
   );
-  say(`Before anything is said about what it means, here is what the records actually claim — quoted from the catalogue entries, not paraphrased from memory.`);
 
   say(rec.stated.join(' '));
   if (desc && isRawSnippet(desc, it.source)) {
     say(
-      `${archive} hands back no written summary of this. What comes through is catalogue furniture — identifiers, field labels, headings lifted out of the page. It is a pointer to the record, not copy, and none of it gets read aloud.`,
+      `${archive} doesn't hand back a clean summary here — just scraped page junk: ID numbers, field labels, headings lifted off the page. That's a pointer to the record, not something you'd ever read out loud, so we're skipping it.`,
     );
   } else if (desc) {
     const cut = it.source !== 'wikipedia' && desc.length >= 300;
     const body = cut ? `${desc.replace(/[.\s]+$/, '')}…` : desc;
     if (it.source === 'gutenberg') {
-      say(`Gutenberg files it under the subjects ${quote(body)}, which are tags on a shelf rather than a summary of the text.`);
+      say(`Gutenberg shelves it under the subject tags ${quote(body)}. Those are labels on a shelf, not a summary — they tell you where it sits, not what it says.`);
     } else if (it.source === 'crossref' || it.source === 'openalex') {
-      say(`The record places it in ${quote(body)}.`);
+      say(`The record drops it in ${quote(body)}. That's where it was published, not what it actually says.`);
     } else if (it.source === 'wikisource') {
       say(
-        `The search returns a fragment of the text itself rather than a summary of it: ${quote(body)}` +
-          (cut ? ` The fragment is cut at the length the archive serves; the page runs on from there.` : ''),
+        `What came back isn't a summary — it's a scrap of the actual text: ${quote(body)}` +
+          (cut ? ` It cuts off right there; the real page keeps going.` : ''),
       );
     } else {
       say(
-        `${archive} describes it like this: ${quote(body, true)}` +
-          (cut ? ` The summary stops there — the archive cuts it at the length it serves — and the full entry lives on the record page.` : ''),
+        `Here's how ${archive} describes it: ${quote(body, true)}` +
+          (cut
+            ? ` The summary stops right there, mid-thought — the rest is on the record page.`
+            : ` That's the archive's own blurb, word for word.`),
       );
     }
   } else {
-    say(`${archive} offers no description of this one at all. What it holds, it does not explain, which means the document has to be read rather than introduced.`);
+    say(`${archive} doesn't describe this one at all. No blurb, no summary, nothing. Which means if we want to know what's actually in it, we have to go look at the thing itself.`);
   }
 
   if (others.length) {
+    say(`Turns out this one shows up more than once.`);
     say(others.map(relatedSentence(it)).join(' '));
   } else {
-    say(`No other record in your results or on your shelf carries this title, so every quotation in this script comes from the one entry.`);
+    say(`And no — it doesn't turn up anywhere else in your results or on your shelf. It's a single entry, so every quote in this script comes from that one record.`);
   }
 
   const years = [...new Set([it.year, ...others.map((r) => r.year)].filter(Boolean))];
   if (years.length > 1) {
-    say(`The records do not agree on a date — ${andJoin(years.map(String))} ${years.length === 2 ? 'both' : 'all'} appear — and where they disagree the date stays an open question rather than a settled fact.`);
+    say(`Even the dates don't agree: ${andJoin(years.map(String))} ${years.length === 2 ? 'both' : 'all'} show up across the records. So the date stays a question mark, not a fact.`);
   }
 
   if (source.say) say(source.say);
-  say(`Everything from here on is either a quotation from those records or plainly my own reading of them, and you will be able to hear which.`);
+  say(`And one rule before we go further: everything from here on is either word-for-word from those records or me connecting the dots — and I'll make sure you can hear which is which.`);
 
   if (rec.gaps.length) {
     say(
-      `The entry is thin where it matters: it carries ${andJoin(rec.gaps.map((g) => `no ${g.short}`))}. ` +
-        `Anything said here about ${andJoin(rec.gaps.map((g) => g.speak))} is inference, not evidence, ` +
-        `and the audience should hear that distinction made rather than discover it later.`,
+      `Here's the catch: the record is thin exactly where it matters. It doesn't tell us ${andJoin(rec.gaps.map((g) => g.speak))}. ` +
+        `So anything said about that is me reading between the lines, not something the record proves — and you deserve to know that up front.`,
     );
     if (rec.gaps.length > 1) {
       say(
-        `So the honest framing is this: ${andJoin(rec.gaps.map((g) => g.short))} go unrecorded, and what follows is a reading of one document rather than a settled account of a period.`,
+        `So the honest version is this: no one wrote down ${andJoin(rec.gaps.map((g) => g.plain))}, which makes what follows a reading of one document — not the final word on anything bigger.`,
       );
     }
   } else {
     say(
-      `Creator, date, summary, usage — the entry carries all of it. A record this complete raises the standard for the rest of the piece, because there is no gap left for a weak claim to hide in.`,
+      `Who made it, when it showed up, what it's about, how far it's travelled — the record's got all four. Which actually raises the bar, because there's nowhere here for a lazy claim to hide.`,
     );
   }
 
   const basis =
     rec.meta && (rec.meta.kind === 'usage' || rec.meta.kind === 'scarcity')
-      ? `built from the ${quote(String(it.meta))} it reports`
-      : `computed from whatever the archive exposes, and this record carries no traffic figure of its own`;
+      ? `built from the figure it shows: ${quote(String(it.meta))}`
+      : `worked out from whatever the archive gives up, and this record gives up no traffic figure of its own`;
   say(
-    `${archive} places this at ${it.rarity} out of 95 on the deep-cut scale, ${basis}. ` +
-      `A high score is not a judgement of quality. It only says that almost nobody has reached this item, and the scale is a pointer rather than a verdict.` +
+    `Here's how buried it is: ${it.rarity} out of 95 on the obscure-o-meter, ${basis}. That's not a review — it doesn't mean good or bad. It just means almost nobody's gotten this far down the shelf.` +
       (it.rarity >= 75
-        ? ` Anything that far down was not rejected. It was never arrived at, and those are different failures.`
+        ? ` Anything that far down wasn't rejected. It was just never found — and those are two very different things.`
         : it.rarity >= 45
-          ? ` It is not unknown, exactly — but it is not on anyone's shortlist either.`
-          : ` By this scale the item is well travelled, so the question is not why it was missed but why nobody has argued about it.`),
+          ? ` It's not completely unknown, exactly — but it's not on anyone's shortlist either.`
+          : ` By that measure it's been around a bit, so the real question isn't why nobody found it — it's why nobody's argued about it yet.`),
   );
 
   if (typeof it.bizarre === 'number') {
     say(
-      `On the bizarre scale it sits at ${it.bizarre} out of 95 — ` +
+      `And the weird factor? ${it.bizarre} out of 95 — ` +
         (it.bizarre >= 80
-          ? `the strange end of the shelf, the kind of thing that would not be believed if it were not documented.`
+          ? `the deep end of the shelf. The kind of thing you wouldn't believe if it weren't written down.`
           : it.bizarre >= 60
-            ? `properly odd, though it does not always look it at first.`
-            : `odd in a quiet way rather than a loud one.`),
+            ? `properly strange, even if it doesn't look that way at first glance.`
+            : `odd in a quiet way. It kind of sneaks up on you.`),
     );
   }
 
@@ -876,8 +921,8 @@ function buildScript(item) {
 
   const fullCite = [it.title, it.creators.join(', '), it.year, archive].filter(Boolean).join('. ');
   say(
-    `The record closes with its own citation, and it is worth reading exactly as the archive prints it: ${quote(fullCite, true)} ` +
-      `That line goes on screen at the end, with the link to the record page beneath it, so the audience leaves with the address and not just the story.`,
+    `And the last thing on the record is the line to put on screen: ${quote(fullCite, true)} ` +
+      `Stick the link to the record page right underneath it, so anyone watching can go pull the original themselves. Seriously — go read it. That's the best part.`,
   );
 
   const body = P.filter(Boolean).join('\n\n');
@@ -887,7 +932,7 @@ function buildScript(item) {
   L.push(`${quote(it.title)} — narration script`);
   L.push('');
   L.push(
-    `Prose narration, meant to be read aloud. No runtime target — it runs as long as the record supports, so cut to taste rather than to clock. ` +
+    `Casual, story-like prose meant to be read aloud — the way you'd tell a friend about something strange you just dug up. No runtime target — it runs as long as the record supports, so cut to taste rather than to clock. ` +
       `Nothing here is invented: every quotation above is verbatim from the records listed under SOURCES QUOTED, and where the record is silent the script names the gap instead of filling it. ` +
       `The document's own lines are not in these records; the cues for pulling them sit below the divider, out of the recording.`,
   );
@@ -931,13 +976,13 @@ function buildScript(item) {
   L.push('');
   L.push('SEGMENT MOVES (writer guidance, not for the mic)');
   L.push(`  Around it:    three things happening in ${it.year || 'the world at that moment'} that this document ignores, answers, or is too late for — verify each from a second source.`);
-  L.push('  In its moment: early, late, or exactly on time — and what being on time cost it.');
-  L.push('  Thesis:       one sentence; if it needs two, the thinking is not finished.');
-  L.push('  Objection:    the sharpest reader who disagrees — answer in one line, or concede it.');
-  L.push('  Left alone:   silenced, scarce, untranslated, or embarrassing to someone still remembered — pick one and show it working; naming all four says nothing.');
-  L.push('  Beneficiary:  who benefits from it staying obscure — or say plainly that nobody does.');
+  L.push('  In its moment: early, late, or right on time — and what being right on time cost it.');
+  L.push("  Thesis:       the one line you'd tell a friend; if it takes two sentences, the story isn't clear yet.");
+  L.push("  Objection:    the smartest person who'd push back — answer them in one line, or admit they've got a point.");
+  L.push('  Left alone:   quietly buried, untranslated, or embarrassing to someone still remembered — pick one and show it, because naming all four says nothing.');
+  L.push('  Beneficiary:  who wins if it stays obscure — or say straight out that nobody does.');
   L.push('  Close:        back to the same page and the same words, now that we know what we are looking at.');
-  L.push('  Last line:    the one the audience repeats — about the document, not about the pleasure of finding it.');
+  L.push("  Last line:    the line people repeat tomorrow — about the document, not about how fun it was to find.");
   L.push('');
   L.push('PRODUCTION NOTES');
   L.push(`  Rights:      ${it.rights.label} — ${rights.note}`);
@@ -983,7 +1028,7 @@ function updateScriptMeta() {
   const spoken = text.split('END OF NARRATION')[0];
   const count = (spoken.match(/\S+/g) || []).length;
   if (!count) {
-    $('#scriptMeta').textContent = 'Prose narration — every quotation verbatim, sources listed below the divider.';
+    $('#scriptMeta').textContent = 'Casual, story-like narration — every quotation verbatim, sources listed below the divider.';
     return;
   }
   const n = (text.match(/SOURCES QUOTED \((\d+)\)/) || [])[1];

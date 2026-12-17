@@ -57,7 +57,7 @@ Below the results is a strip of **one-click deep links** into archives that bloc
 
 - **+ Shelf** keeps a result in your browser (localStorage) for the episode.
 - **Cite** copies a formatted citation to the clipboard.
-- **Script** writes a narration script from the item (prose for the mic, with source quotes verbatim).
+- **Script** writes a casual, story-like narration script from the item (prose for the mic, with source quotes verbatim).
 - **Packet .md** downloads a Markdown brief with hook, category, scores, and a rights-cleared checkbox per item.
 - `.csv` downloads a spreadsheet of the current list or shelf.
 - The URL hash holds your cabinet category or query, so both are bookmarkable.
